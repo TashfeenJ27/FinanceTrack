@@ -11,7 +11,7 @@ import {
 import { format, parseISO } from 'date-fns';
 import { enUS } from 'date-fns/locale';
 import type { MonthlyChartData } from '../../types';
-import { formatCurrency } from '../../utils/formatters';
+import { useFormatCurrency } from '../../utils/formatters';
 
 interface MonthlyBarChartProps {
   data: MonthlyChartData[];
@@ -25,12 +25,14 @@ interface TooltipProps {
 }
 
 function CustomTooltip({ active, payload, label }: TooltipProps) {
+  const formatCurrency = useFormatCurrency();
   if (active && payload && payload.length) {
     return (
       <div className="bg-white dark:bg-gray-800 p-3 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700">
         <p className="font-medium text-gray-900 dark:text-gray-100 mb-2">{label}</p>
         {payload.map((entry, index) => (
-          <p key={index} className="text-sm" style={{ color: entry.color }}>
+          <p key={index} className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200">
+            <span className="size-2 rounded-full" style={{ backgroundColor: entry.color }} />
             {entry.dataKey === 'income' ? 'Income' : 'Expense'}: {formatCurrency(entry.value)}
           </p>
         ))}
@@ -41,9 +43,10 @@ function CustomTooltip({ active, payload, label }: TooltipProps) {
 }
 
 export default function MonthlyBarChart({ data, title }: MonthlyBarChartProps) {
+  const formatAxis = useFormatCurrency(true);
   if (data.length === 0) {
     return (
-      <div className="flex items-center justify-center h-64 text-gray-500 dark:text-gray-400">
+      <div className="chart-empty">
         <p>No data available</p>
       </div>
     );
@@ -64,18 +67,18 @@ export default function MonthlyBarChart({ data, title }: MonthlyBarChartProps) {
       )}
       <ResponsiveContainer width="100%" height={280}>
         <BarChart data={formattedData} margin={{ top: 5, right: 5, left: 5, bottom: 5 }}>
-          <CartesianGrid strokeDasharray="3 3" className="stroke-gray-200 dark:stroke-gray-700" />
+          <CartesianGrid vertical={false} strokeDasharray="4 4" className="stroke-gray-200 dark:stroke-gray-700" />
           <XAxis
             dataKey="monthLabel"
-            tick={{ fill: '#6b7280', fontSize: 12 }}
-            axisLine={{ stroke: '#d1d5db' }}
-            tickLine={{ stroke: '#d1d5db' }}
+            tick={{ fill: 'var(--chart-ink)', fontSize: 12 }}
+            axisLine={false}
+            tickLine={false}
           />
-          <YAxis
-            tick={{ fill: '#6b7280', fontSize: 12 }}
-            axisLine={{ stroke: '#d1d5db' }}
-            tickLine={{ stroke: '#d1d5db' }}
-            tickFormatter={(value) => `₺${(value / 1000).toFixed(0)}k`}
+          <YAxis width={68}
+            tick={{ fill: 'var(--chart-ink)', fontSize: 12 }}
+            axisLine={false}
+            tickLine={false}
+            tickFormatter={formatAxis}
           />
           <Tooltip content={<CustomTooltip />} />
           <Legend
@@ -85,8 +88,8 @@ export default function MonthlyBarChart({ data, title }: MonthlyBarChartProps) {
               </span>
             )}
           />
-          <Bar dataKey="income" name="income" fill="#22c55e" radius={[4, 4, 0, 0]} />
-          <Bar dataKey="expense" name="expense" fill="#ef4444" radius={[4, 4, 0, 0]} />
+          <Bar dataKey="income" name="income" fill="var(--tone-0)" radius={[4, 4, 0, 0]} />
+          <Bar dataKey="expense" name="expense" fill="var(--tone-2)" radius={[4, 4, 0, 0]} />
         </BarChart>
       </ResponsiveContainer>
     </div>

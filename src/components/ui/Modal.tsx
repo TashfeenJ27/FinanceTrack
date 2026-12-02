@@ -63,7 +63,7 @@ export default function Modal({
     >
       <div
         ref={modalRef}
-        className={`w-full ${sizes[size]} bg-white dark:bg-gray-800 rounded-xl shadow-xl transform transition-all`}
+        className={`w-full ${sizes[size]} max-h-[calc(100dvh-2rem)] overflow-y-auto bg-white dark:bg-gray-800 rounded-2xl shadow-xl transform transition-all`}
       >
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700">

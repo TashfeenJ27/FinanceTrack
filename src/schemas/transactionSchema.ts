@@ -5,18 +5,17 @@ import { z } from 'zod';
  */
 export const transactionSchema = z.object({
   type: z.enum(['income', 'expense'], {
-    required_error: 'Select a transaction type',
+    error: 'Select a transaction type',
   }),
   amount: z
     .number({
-      required_error: 'Amount is required',
-      invalid_type_error: 'Enter a valid amount',
+      error: 'Enter a valid amount',
     })
     .positive('Amount must be greater than 0')
     .max(999999999, 'Amount is too large'),
   category: z
     .string({
-      required_error: 'Select a category',
+      error: 'Select a category',
     })
     .min(1, 'Select a category'),
   description: z
@@ -26,7 +25,7 @@ export const transactionSchema = z.object({
     .default(''),
   date: z
     .string({
-      required_error: 'Select a date',
+      error: 'Select a date',
     })
     .refine((val) => {
       const date = new Date(val);
@@ -40,12 +39,12 @@ export const transactionSchema = z.object({
 export const categorySchema = z.object({
   name: z
     .string({
-      required_error: 'Category name is required',
+      error: 'Category name is required',
     })
     .min(1, 'Category name is required')
     .max(50, 'Category name can be at most 50 characters'),
   type: z.enum(['income', 'expense'], {
-    required_error: 'Select a category type',
+    error: 'Select a category type',
   }),
   color: z
     .string()
@@ -54,5 +53,6 @@ export const categorySchema = z.object({
   icon: z.string().default('tag'),
 });
 
+export type TransactionSchemaInput = z.input<typeof transactionSchema>;
 export type TransactionSchemaType = z.infer<typeof transactionSchema>;
 export type CategorySchemaType = z.infer<typeof categorySchema>;

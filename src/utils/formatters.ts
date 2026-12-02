@@ -1,16 +1,15 @@
 import { format, parseISO, isValid } from 'date-fns';
 import { enUS } from 'date-fns/locale';
+import { usePreferenceStore } from '../stores/preferenceStore';
 
-/**
- * Format number as US Dollar currency
- */
-export function formatCurrency(amount: number): string {
+export function useFormatCurrency(compact = false) {
+  const currency = usePreferenceStore((state) => state.currency);
   return new Intl.NumberFormat('en-US', {
     style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(amount);
+    currencyDisplay: 'symbol',
+    currency,
+    ...(compact ? { notation: 'compact', maximumFractionDigits: 1 } : {}),
+  }).format;
 }
 
 /**

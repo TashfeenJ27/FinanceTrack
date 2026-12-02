@@ -1,6 +1,6 @@
-import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from 'recharts';
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import type { CategoryChartData } from '../../types';
-import { formatCurrency } from '../../utils/formatters';
+import { useFormatCurrency } from '../../utils/formatters';
 
 interface CategoryPieChartProps {
   data: CategoryChartData[];
@@ -9,18 +9,18 @@ interface CategoryPieChartProps {
 
 interface PieTooltipProps {
   active?: boolean;
-  payload?: Array<{ payload: CategoryChartData; percent?: number }>;
+  payload?: Array<{ payload: CategoryChartData }>;
 }
 
 function CustomTooltip({ active, payload }: PieTooltipProps) {
+  const formatCurrency = useFormatCurrency();
   if (active && payload && payload.length) {
-    const { payload: item, percent } = payload[0];
-    const percentage = ((percent ?? 0) * 100).toFixed(1);
+    const { payload: item } = payload[0];
     return (
       <div className="bg-white dark:bg-gray-800 p-3 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700">
         <p className="font-medium text-gray-900 dark:text-gray-100">{item.name}</p>
         <p className="text-sm text-gray-600 dark:text-gray-400">
-          {formatCurrency(item.value)} ({percentage}%)
+          {formatCurrency(item.value)}
         </p>
       </div>
     );
@@ -28,30 +28,13 @@ function CustomTooltip({ active, payload }: PieTooltipProps) {
   return null;
 }
 
-interface PieLegendProps {
-  payload?: Array<{ value: string; color: string }>;
-}
-
-function CustomLegend({ payload }: PieLegendProps) {
-  return (
-    <ul className="flex flex-wrap justify-center gap-x-4 gap-y-2 mt-4">
-      {payload?.map((entry, index) => (
-        <li key={index} className="flex items-center gap-1.5 text-sm">
-          <span
-            className="w-3 h-3 rounded-full"
-            style={{ backgroundColor: entry.color }}
-          />
-          <span className="text-gray-600 dark:text-gray-400">{entry.value}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 export default function CategoryPieChart({ data, title }: CategoryPieChartProps) {
+  const formatCurrency = useFormatCurrency();
+  const chartData = data.map((item, index) => ({ ...item, color: `var(--tone-${index % 7})` }));
+  const total = data.reduce((sum, item) => sum + item.value, 0);
   if (data.length === 0) {
     return (
-      <div className="flex items-center justify-center h-64 text-gray-500 dark:text-gray-400">
+      <div className="chart-empty">
         <p>No data available</p>
       </div>
     );
@@ -64,25 +47,39 @@ export default function CategoryPieChart({ data, title }: CategoryPieChartProps)
           {title}
         </h3>
       )}
-      <ResponsiveContainer width="100%" height={280}>
-        <PieChart>
-          <Pie
-            data={data}
-            cx="50%"
-            cy="45%"
-            innerRadius={60}
-            outerRadius={90}
-            paddingAngle={2}
-            dataKey="value"
-          >
-            {data.map((entry, index) => (
-              <Cell key={`cell-${index}`} fill={entry.color} />
-            ))}
-          </Pie>
-          <Tooltip content={<CustomTooltip />} />
-          <Legend content={<CustomLegend />} />
-        </PieChart>
-      </ResponsiveContainer>
+      <div className="relative">
+        <ResponsiveContainer width="100%" height={205}>
+          <PieChart>
+            <Pie
+              data={chartData}
+              cx="50%"
+              cy="50%"
+              innerRadius={65}
+              outerRadius={88}
+              paddingAngle={3}
+              stroke="none"
+              dataKey="value"
+            >
+              {chartData.map((entry, index) => (
+                <Cell key={`cell-${index}`} fill={entry.color} />
+              ))}
+            </Pie>
+            <Tooltip content={<CustomTooltip />} />
+          </PieChart>
+        </ResponsiveContainer>
+        <div className="pointer-events-none absolute inset-0 grid place-content-center text-center">
+          <span className="text-xs text-gray-600 dark:text-gray-300">Total spent</span>
+          <span className="max-w-28 truncate text-sm font-bold tabular-nums" title={formatCurrency(total)}>{formatCurrency(total)}</span>
+        </div>
+      </div>
+      <ul className="mt-1 grid gap-2 text-sm">
+        {chartData.map(({ name, value, color }) => (
+          <li key={name + color} className="flex flex-wrap items-center justify-between gap-x-3 rounded-lg bg-gray-50 px-3 py-2 dark:bg-white/5">
+            <span className="flex items-center gap-2"><span className="size-2.5 rounded-full" style={{ backgroundColor: color }} />{name}</span>
+            <span className="tabular-nums">{formatCurrency(value)}</span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

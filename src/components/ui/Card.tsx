@@ -14,7 +14,7 @@ export default function Card({
   const paddings = {
     none: '',
     sm: 'p-4',
-    md: 'p-6',
+    md: 'p-4 sm:p-6',
     lg: 'p-8',
   };
 
@@ -22,8 +22,8 @@ export default function Card({
     <div
       className={`
         bg-white dark:bg-gray-800 
-        rounded-xl shadow-sm 
-        border border-gray-200 dark:border-gray-700
+        surface-card
+        border
         ${paddings[padding]}
         ${className}
       `}
@@ -41,9 +41,9 @@ interface CardHeaderProps {
 
 export function CardHeader({ title, subtitle, action }: CardHeaderProps) {
   return (
-    <div className="flex items-start justify-between mb-4">
+    <div className="flex flex-wrap items-start justify-between gap-2 mb-5">
       <div>
-        <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+        <h3 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-gray-100">
           {title}
         </h3>
         {subtitle && (

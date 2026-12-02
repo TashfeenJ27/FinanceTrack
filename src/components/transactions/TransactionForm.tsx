@@ -1,7 +1,8 @@
+import { usePreferenceStore } from '../../stores/preferenceStore';
 import { useEffect } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { transactionSchema, type TransactionSchemaType } from '../../schemas/transactionSchema';
+import { transactionSchema, type TransactionSchemaInput, type TransactionSchemaType } from '../../schemas/transactionSchema';
 import { useTransactionStore } from '../../stores/transactionStore';
 import { useCategoryStore } from '../../stores/categoryStore';
 import { getCurrentDate } from '../../utils/formatters';
@@ -19,6 +20,7 @@ export default function TransactionForm({
   onClose,
   editTransaction,
 }: TransactionFormProps) {
+  const currency = usePreferenceStore((state) => state.currency);
   const addTransaction = useTransactionStore((state) => state.addTransaction);
   const updateTransaction = useTransactionStore((state) => state.updateTransaction);
   const getCategoriesByType = useCategoryStore((state) => state.getCategoriesByType);
@@ -30,7 +32,7 @@ export default function TransactionForm({
     watch,
     reset,
     formState: { errors, isSubmitting },
-  } = useForm<TransactionSchemaType>({
+  } = useForm<TransactionSchemaInput, unknown, TransactionSchemaType>({
     resolver: zodResolver(transactionSchema),
     defaultValues: {
       type: 'expense',
@@ -131,7 +133,7 @@ export default function TransactionForm({
           render={({ field }) => (
             <Input
               type="number"
-              label="Amount ($)"
+              label={`Amount (${currency})`}
               placeholder="0.00"
               step="0.01"
               min="0"

@@ -3,7 +3,7 @@ import { Plus, Download } from 'lucide-react';
 import { useTransactionStore } from '../stores/transactionStore';
 import { useFilterStore } from '../stores/filterStore';
 import { exportTransactionsToCSV } from '../utils/exportCSV';
-import { formatCurrency } from '../utils/formatters';
+import { useFormatCurrency } from '../utils/formatters';
 import Card, { CardHeader } from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import { TransactionForm, TransactionList } from '../components/transactions';
@@ -12,12 +12,14 @@ import { FilterBar } from '../components/filters';
 export default function Transactions() {
   const [isFormOpen, setIsFormOpen] = useState(false);
 
+  const formatCurrency = useFormatCurrency();
+  const transactions = useTransactionStore((state) => state.transactions);
   const getFilteredTransactions = useTransactionStore((state) => state.getFilteredTransactions);
   const deleteTransaction = useTransactionStore((state) => state.deleteTransaction);
   const getSummary = useTransactionStore((state) => state.getSummary);
   const filters = useFilterStore((state) => state.filters);
 
-  const filteredTransactions = getFilteredTransactions(filters);
+  const filteredTransactions = getFilteredTransactions(filters, transactions);
   const summary = getSummary(filteredTransactions);
 
   const handleExportCSV = () => {
@@ -29,12 +31,12 @@ export default function Transactions() {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Transactions</h1>
+          <h1 className="page-title">Transactions</h1>
           <p className="text-gray-600 dark:text-gray-400 mt-1">
             Manage all your income and expenses
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button
             variant="secondary"
             leftIcon={<Download className="w-4 h-4" />}

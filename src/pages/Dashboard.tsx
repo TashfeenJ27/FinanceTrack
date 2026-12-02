@@ -1,129 +1,98 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Plus, TrendingUp, TrendingDown, Wallet, ArrowRight } from 'lucide-react';
+import { ArrowDownLeft, ArrowRight, ArrowUpRight, FlaskConical, PieChart, Plus, Wallet } from 'lucide-react';
 import { useTransactionStore } from '../stores/transactionStore';
-import { formatCurrency } from '../utils/formatters';
+import { usePreferenceStore } from '../stores/preferenceStore';
+import { formatDate, getCurrentDate, useFormatCurrency } from '../utils/formatters';
 import Card, { CardHeader } from '../components/ui/Card';
 import Button from '../components/ui/Button';
+import ConfirmModal from '../components/ui/ConfirmModal';
+import BudgetPanel from '../components/BudgetPanel';
 import { TransactionForm, TransactionList } from '../components/transactions';
 import { CategoryPieChart, ExpenseChart } from '../components/charts';
 
 export default function Dashboard() {
   const [isFormOpen, setIsFormOpen] = useState(false);
-  
-  const transactions = useTransactionStore((state) => state.transactions);
-  const getSummary = useTransactionStore((state) => state.getSummary);
-  const getRecentTransactions = useTransactionStore((state) => state.getRecentTransactions);
-  const getCategoryChartData = useTransactionStore((state) => state.getCategoryChartData);
-  const getMonthlyChartData = useTransactionStore((state) => state.getMonthlyChartData);
-  const deleteTransaction = useTransactionStore((state) => state.deleteTransaction);
-
+  const [isDemoOpen, setIsDemoOpen] = useState(false);
+  const [demoStatus, setDemoStatus] = useState('');
+  const { transactions, getSummary, getRecentTransactions, getCategoryChartData, getMonthlyChartData, deleteTransaction, loadDemoTransactions } = useTransactionStore();
+  const formatCurrency = useFormatCurrency();
+  const today = getCurrentDate();
+  const month = today.slice(0, 7);
+  const monthLabel = formatDate(month + '-01', 'MMMM yyyy');
+  const currentTransactions = transactions.filter(({ date }) => date.slice(0, 7) === month);
   const summary = getSummary();
-  const recentTransactions = getRecentTransactions(5);
-  const expenseChartData = getCategoryChartData('expense');
-  const monthlyChartData = getMonthlyChartData();
-
+  const monthly = getSummary(currentTransactions);
+  const savingsRate = monthly.totalIncome > 0
+    ? new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 1 }).format(monthly.balance / monthly.totalIncome)
+    : null;
   const stats = [
-    {
-      label: 'Total Balance',
-      value: formatCurrency(summary.balance),
-      icon: Wallet,
-      color: summary.balance >= 0 ? 'text-primary-600 dark:text-primary-400' : 'text-danger-600 dark:text-danger-400',
-      bgColor: summary.balance >= 0 ? 'bg-primary-100 dark:bg-primary-900/30' : 'bg-danger-100 dark:bg-danger-900/30',
-    },
-    {
-      label: 'Total Income',
-      value: formatCurrency(summary.totalIncome),
-      icon: TrendingUp,
-      color: 'text-primary-600 dark:text-primary-400',
-      bgColor: 'bg-primary-100 dark:bg-primary-900/30',
-    },
-    {
-      label: 'Total Expense',
-      value: formatCurrency(summary.totalExpense),
-      icon: TrendingDown,
-      color: 'text-danger-600 dark:text-danger-400',
-      bgColor: 'bg-danger-100 dark:bg-danger-900/30',
-    },
+    { label: 'Total balance', value: formatCurrency(summary.balance), detail: 'Across all transactions', icon: Wallet },
+    { label: 'Income', value: formatCurrency(monthly.totalIncome), detail: monthLabel, icon: ArrowDownLeft },
+    { label: 'Expenses', value: formatCurrency(monthly.totalExpense), detail: monthLabel, icon: ArrowUpRight },
+    { label: 'Savings rate', value: savingsRate ?? '?', detail: savingsRate ? monthLabel : 'No income this month', icon: PieChart },
   ];
 
-  return (
-    <div className="space-y-6">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Dashboard</h1>
-          <p className="text-gray-600 dark:text-gray-400 mt-1">
-            An overview of your financial status
-          </p>
-        </div>
-        <Button
-          variant="primary"
-          leftIcon={<Plus className="w-4 h-4" />}
-          onClick={() => setIsFormOpen(true)}
-        >
-          New Transaction
-        </Button>
-      </div>
+  function loadDemo() {
+    const count = loadDemoTransactions();
+    const { budgets, setBudgets } = usePreferenceStore.getState();
+    if (count && Object.keys(budgets).length === 0) {
+      setBudgets({ 'exp-food': 350, 'exp-transport': 160, 'exp-bills': 1750, 'exp-shopping': 220 });
+    }
+    setDemoStatus(count ? `Added ${count} demo transactions.` : 'Demo transactions are already loaded.');
+    setIsDemoOpen(false);
+  }
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        {stats.map((stat) => (
-          <Card key={stat.label} className="flex items-center gap-4">
-            <div className={`p-3 rounded-xl ${stat.bgColor}`}>
-              <stat.icon className={`w-6 h-6 ${stat.color}`} />
-            </div>
-            <div>
-              <p className="text-sm text-gray-600 dark:text-gray-400">{stat.label}</p>
-              <p className={`text-xl font-bold ${stat.color}`}>{stat.value}</p>
+  return (
+    <div className="dashboard">
+      <div className="flex flex-wrap items-end justify-between gap-5">
+        <div>
+          <h1 className="page-title">Financial overview</h1>
+          <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">{monthLabel}</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" leftIcon={<FlaskConical size={16} />} onClick={() => setIsDemoOpen(true)}>Load demo data</Button>
+          <Button leftIcon={<Plus size={17} />} onClick={() => setIsFormOpen(true)}>New transaction</Button>
+        </div>
+      </div>
+      <p role="status" className={demoStatus ? 'text-sm text-primary-700 dark:text-primary-300' : 'sr-only'}>{demoStatus}</p>
+
+      <div className="summary-grid">
+        {stats.map(({ label, value, detail, icon: Icon }, index) => (
+          <Card key={label} padding="none" className={index === 0 ? 'balance-card' : 'metric-card'}>
+            <span className="metric-icon" data-tone={index}><Icon size={21} aria-hidden="true" /></span>
+            <div className="metric-content">
+              <p className="metric-label">{label}</p>
+              <p className="metric-value">{value}</p>
+              <p className="metric-detail">{detail}</p>
             </div>
           </Card>
         ))}
       </div>
 
-      {/* Charts Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Monthly Trend Chart */}
-        <Card>
-          <CardHeader title="Monthly Trend" subtitle="Income vs expense over the last 6 months" />
-          <ExpenseChart data={monthlyChartData} />
+      <div className="dashboard-grid">
+        <Card className="min-w-0">
+          <CardHeader title="Cash flow" subtitle="Income and expenses across recent months" />
+          <ExpenseChart data={getMonthlyChartData()} />
         </Card>
-
-        {/* Category Distribution Chart */}
-        <Card>
-          <CardHeader title="Expense Distribution" subtitle="Spending by category" />
-          <CategoryPieChart data={expenseChartData} />
+        <Card className="min-w-0">
+          <CardHeader title="Spending breakdown" subtitle={monthLabel} />
+          <CategoryPieChart data={getCategoryChartData('expense', currentTransactions)} />
         </Card>
+        <Card className="min-w-0">
+          <CardHeader title="Recent activity" subtitle={`${transactions.length} transactions recorded`} action={
+            <Link to="/transactions" className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-semibold text-primary-700 hover:bg-primary-50 dark:text-primary-300 dark:hover:bg-primary-900/30">
+              View all <ArrowRight size={14} />
+            </Link>
+          } />
+          <TransactionList transactions={getRecentTransactions(5)} onDelete={deleteTransaction} emptyMessage="No transactions added yet" />
+        </Card>
+        <BudgetPanel transactions={currentTransactions} monthLabel={monthLabel} />
       </div>
-
-      {/* Recent Transactions */}
-      <Card>
-        <CardHeader
-          title="Recent Transactions"
-          subtitle={`${transactions.length} transactions recorded`}
-          action={
-            transactions.length > 5 ? (
-              <Link to="/transactions">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  rightIcon={<ArrowRight className="w-4 h-4" />}
-                >
-                  View All
-                </Button>
-              </Link>
-            ) : undefined
-          }
-        />
-        <TransactionList
-          transactions={recentTransactions}
-          onDelete={deleteTransaction}
-          emptyMessage="No transactions added yet"
-        />
-      </Card>
-
-      {/* Transaction Form Modal */}
       <TransactionForm isOpen={isFormOpen} onClose={() => setIsFormOpen(false)} />
+      <ConfirmModal isOpen={isDemoOpen} onClose={() => setIsDemoOpen(false)} onConfirm={loadDemo} title="Load demo data?"
+        message="Add labeled sample transactions from the last six months and sample budget limits if you have none. Existing transactions and limits are kept."
+        confirmText="Load demo data" variant="info" />
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { parseISO, isWithinInterval, startOfDay, endOfDay } from 'date-fns';
 import type { Transaction, TransactionFormData, FilterState, TransactionSummary, CategoryChartData, MonthlyChartData } from '../types';
 import { getCurrentISOString } from '../utils/formatters';
 import { useCategoryStore } from './categoryStore';
+import { createDemoTransactions } from '../utils/demoData';
 
 interface TransactionStore {
   transactions: Transaction[];
@@ -14,9 +15,10 @@ interface TransactionStore {
   updateTransaction: (id: string, data: Partial<TransactionFormData>) => void;
   deleteTransaction: (id: string) => void;
   clearAllTransactions: () => void;
+  loadDemoTransactions: () => number;
   
   // Selectors
-  getFilteredTransactions: (filters: FilterState) => Transaction[];
+  getFilteredTransactions: (filters: FilterState, transactions?: Transaction[]) => Transaction[];
   getSummary: (transactions?: Transaction[]) => TransactionSummary;
   getRecentTransactions: (limit?: number) => Transaction[];
   getCategoryChartData: (type: 'income' | 'expense', transactions?: Transaction[]) => CategoryChartData[];
@@ -27,6 +29,14 @@ export const useTransactionStore = create<TransactionStore>()(
   persist(
     (set, get) => ({
       transactions: [],
+
+      loadDemoTransactions: () => {
+        const { transactions } = get();
+        const existingIds = new Set(transactions.map(({ id }) => id));
+        const demo = createDemoTransactions().filter(({ id }) => !existingIds.has(id));
+        if (demo.length) set({ transactions: [...transactions, ...demo] });
+        return demo.length;
+      },
 
       addTransaction: (data) => {
         const newTransaction: Transaction = {
@@ -57,8 +67,7 @@ export const useTransactionStore = create<TransactionStore>()(
         set({ transactions: [] });
       },
 
-      getFilteredTransactions: (filters) => {
-        const { transactions } = get();
+      getFilteredTransactions: (filters, transactions = get().transactions) => {
         
         return transactions.filter((t) => {
           // Filter by type

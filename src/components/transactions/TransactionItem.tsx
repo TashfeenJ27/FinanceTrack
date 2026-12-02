@@ -1,6 +1,6 @@
 import { Edit2, Trash2, TrendingUp, TrendingDown } from 'lucide-react';
 import type { Transaction } from '../../types';
-import { formatCurrency, formatDate } from '../../utils/formatters';
+import { useFormatCurrency, formatDate } from '../../utils/formatters';
 import CategoryBadge from '../categories/CategoryBadge';
 import Button from '../ui/Button';
 
@@ -15,14 +15,15 @@ export default function TransactionItem({
   onEdit,
   onDelete,
 }: TransactionItemProps) {
+  const formatCurrency = useFormatCurrency();
   const isIncome = transaction.type === 'income';
 
   return (
-    <div className="flex items-center gap-4 p-4 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 hover:shadow-md transition-shadow duration-200">
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 p-3 sm:flex sm:gap-4 sm:p-4 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 hover:shadow-md transition-shadow duration-200">
       {/* Icon */}
       <div
         className={`
-          flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center
+          hidden sm:flex flex-shrink-0 w-10 h-10 rounded-full items-center justify-center
           ${
             isIncome
               ? 'bg-primary-100 dark:bg-primary-900/30 text-primary-600 dark:text-primary-400'
@@ -39,7 +40,7 @@ export default function TransactionItem({
 
       {/* Content */}
       <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2 mb-1">
+        <div className="flex flex-wrap items-center gap-2 mb-1">
           <CategoryBadge categoryId={transaction.category} size="sm" />
           <span className="text-xs text-gray-500 dark:text-gray-400">
             {formatDate(transaction.date)}
@@ -55,7 +56,7 @@ export default function TransactionItem({
       {/* Amount */}
       <div
         className={`
-          font-semibold text-lg
+          font-semibold text-sm sm:text-base text-right break-all
           ${
             isIncome
               ? 'text-primary-600 dark:text-primary-400'
@@ -68,7 +69,7 @@ export default function TransactionItem({
       </div>
 
       {/* Actions */}
-      <div className="flex items-center gap-1">
+      <div className="col-start-2 flex items-center justify-end gap-1">
         <Button
           variant="ghost"
           size="sm"

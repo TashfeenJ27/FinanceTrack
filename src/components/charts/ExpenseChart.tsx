@@ -5,12 +5,13 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
+  Legend,
   ResponsiveContainer,
 } from 'recharts';
 import { format, parseISO } from 'date-fns';
 import { enUS } from 'date-fns/locale';
 import type { MonthlyChartData } from '../../types';
-import { formatCurrency } from '../../utils/formatters';
+import { useFormatCurrency } from '../../utils/formatters';
 
 interface ExpenseChartProps {
   data: MonthlyChartData[];
@@ -30,12 +31,14 @@ interface TooltipProps {
 }
 
 function CustomTooltip({ active, payload, label }: TooltipProps) {
+  const formatCurrency = useFormatCurrency();
   if (active && payload && payload.length) {
     return (
       <div className="bg-white dark:bg-gray-800 p-3 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700">
         <p className="font-medium text-gray-900 dark:text-gray-100 mb-2">{label}</p>
         {payload.map((entry, index) => (
-          <p key={index} className="text-sm" style={{ color: entry.color }}>
+          <p key={index} className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200">
+            <span className="size-2 rounded-full" style={{ backgroundColor: entry.color }} />
             {SERIES_LABELS[entry.dataKey] || entry.dataKey}: {formatCurrency(entry.value)}
           </p>
         ))}
@@ -46,9 +49,10 @@ function CustomTooltip({ active, payload, label }: TooltipProps) {
 }
 
 export default function ExpenseChart({ data, title }: ExpenseChartProps) {
+  const formatAxis = useFormatCurrency(true);
   if (data.length === 0) {
     return (
-      <div className="flex items-center justify-center h-64 text-gray-500 dark:text-gray-400">
+      <div className="chart-empty">
         <p>No data available</p>
       </div>
     );
@@ -57,7 +61,7 @@ export default function ExpenseChart({ data, title }: ExpenseChartProps) {
   // Format month labels and calculate balance
   const formattedData = data.map((item) => ({
     ...item,
-    monthLabel: format(parseISO(`${item.month}-01`), 'MMM yyyy', { locale: enUS }),
+    monthLabel: format(parseISO(`${item.month}-01`), 'MMM', { locale: enUS }),
     balance: item.income - item.expense,
   }));
 
@@ -72,41 +76,42 @@ export default function ExpenseChart({ data, title }: ExpenseChartProps) {
         <AreaChart data={formattedData} margin={{ top: 5, right: 5, left: 5, bottom: 5 }}>
           <defs>
             <linearGradient id="colorIncome" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#22c55e" stopOpacity={0.3} />
-              <stop offset="95%" stopColor="#22c55e" stopOpacity={0} />
+              <stop offset="5%" stopColor="var(--tone-0)" stopOpacity={0.45} />
+              <stop offset="95%" stopColor="var(--tone-0)" stopOpacity={0} />
             </linearGradient>
             <linearGradient id="colorExpense" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#ef4444" stopOpacity={0.3} />
-              <stop offset="95%" stopColor="#ef4444" stopOpacity={0} />
+              <stop offset="5%" stopColor="var(--tone-2)" stopOpacity={0.45} />
+              <stop offset="95%" stopColor="var(--tone-2)" stopOpacity={0} />
             </linearGradient>
           </defs>
-          <CartesianGrid strokeDasharray="3 3" className="stroke-gray-200 dark:stroke-gray-700" />
+          <CartesianGrid vertical={false} strokeDasharray="4 4" className="stroke-gray-200 dark:stroke-gray-700" />
           <XAxis
             dataKey="monthLabel"
-            tick={{ fill: '#6b7280', fontSize: 12 }}
-            axisLine={{ stroke: '#d1d5db' }}
-            tickLine={{ stroke: '#d1d5db' }}
+            tick={{ fill: 'var(--chart-ink)', fontSize: 12 }}
+            axisLine={false}
+            tickLine={false}
           />
-          <YAxis
-            tick={{ fill: '#6b7280', fontSize: 12 }}
-            axisLine={{ stroke: '#d1d5db' }}
-            tickLine={{ stroke: '#d1d5db' }}
-            tickFormatter={(value) => `₺${(value / 1000).toFixed(0)}k`}
+          <YAxis width={68}
+            tick={{ fill: 'var(--chart-ink)', fontSize: 12 }}
+            axisLine={false}
+            tickLine={false}
+            tickFormatter={formatAxis}
           />
           <Tooltip content={<CustomTooltip />} />
+          <Legend iconType="circle" formatter={(value) => <span className="text-sm text-gray-600 dark:text-gray-300">{SERIES_LABELS[value]}</span>} />
           <Area
             type="monotone"
             dataKey="income"
-            stroke="#22c55e"
-            strokeWidth={2}
+            stroke="var(--tone-0)"
+            strokeWidth={3}
             fillOpacity={1}
             fill="url(#colorIncome)"
           />
           <Area
             type="monotone"
             dataKey="expense"
-            stroke="#ef4444"
-            strokeWidth={2}
+            stroke="var(--tone-2)"
+            strokeWidth={3}
             fillOpacity={1}
             fill="url(#colorExpense)"
           />

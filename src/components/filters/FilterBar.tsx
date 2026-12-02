@@ -49,6 +49,7 @@ export default function FilterBar({
             <Input
               type="text"
               placeholder="Search..."
+              aria-label="Search transactions"
               value={filters.searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               leftIcon={<Search className="w-4 h-4" />}
@@ -95,9 +96,10 @@ export default function FilterBar({
       {showDateFilter && (
         <div className="flex flex-wrap items-center gap-3">
           <Calendar className="w-4 h-4 text-gray-400" />
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             <Input
               type="date"
+              aria-label="Start date"
               value={filters.dateRange?.start || ''}
               onChange={(e) => {
                 const start = e.target.value;
@@ -113,6 +115,7 @@ export default function FilterBar({
             <span className="text-gray-500">-</span>
             <Input
               type="date"
+              aria-label="End date"
               value={filters.dateRange?.end || ''}
               onChange={(e) => {
                 const end = e.target.value;

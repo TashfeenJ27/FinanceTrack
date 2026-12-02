@@ -1,74 +1,43 @@
-import { useState, useEffect } from 'react';
-import { Menu, Moon, Sun, Wallet } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { BarChart3, Home, Moon, Receipt, Sun } from 'lucide-react';
+import { Link, NavLink } from 'react-router-dom';
 import Button from '../ui/Button';
+import { usePreferenceStore } from '../../stores/preferenceStore';
 
-interface HeaderProps {
-  onMenuClick: () => void;
-}
+const themeKey = 'expense-tracker-theme';
+const redesignKey = 'financetrack-violet-theme-initialized';
 
-export default function Header({ onMenuClick }: HeaderProps) {
-  const [isDark, setIsDark] = useState(() => {
-    if (typeof window !== 'undefined') {
-      return localStorage.getItem('expense-tracker-theme') === 'dark' ||
-        (!localStorage.getItem('expense-tracker-theme') &&
-          window.matchMedia('(prefers-color-scheme: dark)').matches);
-    }
-    return false;
-  });
+export default function Header() {
+  const [isDark, setIsDark] = useState(() =>
+    localStorage.getItem(redesignKey) === 'true' && localStorage.getItem(themeKey) === 'dark'
+  );
+  const { currency, setCurrency } = usePreferenceStore();
 
   useEffect(() => {
-    if (isDark) {
-      document.documentElement.classList.add('dark');
-      localStorage.setItem('expense-tracker-theme', 'dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-      localStorage.setItem('expense-tracker-theme', 'light');
-    }
+    document.documentElement.classList.toggle('dark', isDark);
+    localStorage.setItem(themeKey, isDark ? 'dark' : 'light');
+    localStorage.setItem(redesignKey, 'true');
   }, [isDark]);
 
-  const toggleTheme = () => {
-    setIsDark(!isDark);
-  };
-
   return (
-    <header className="sticky top-0 z-40 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
-      <div className="flex items-center justify-between h-16 px-4 sm:px-6">
-        {/* Left side - Menu button and logo */}
-        <div className="flex items-center gap-3">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="lg:hidden p-2"
-            onClick={onMenuClick}
-            aria-label="Open menu"
-          >
-            <Menu className="w-5 h-5" />
-          </Button>
-          
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-primary-500 rounded-lg flex items-center justify-center">
-              <Wallet className="w-5 h-5 text-white" />
-            </div>
-            <span className="text-lg font-bold text-gray-900 dark:text-white hidden sm:block">
-              Expense Tracker
-            </span>
-          </div>
-        </div>
-
-        {/* Right side - Theme toggle */}
-        <div className="flex items-center gap-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="p-2"
-            onClick={toggleTheme}
-            aria-label={isDark ? 'Light theme' : 'Dark theme'}
-          >
-            {isDark ? (
-              <Sun className="w-5 h-5" />
-            ) : (
-              <Moon className="w-5 h-5" />
-            )}
+    <header className="app-header sticky top-0 z-40">
+      <div className="page-shell header-inner">
+        <Link to="/" className="brand-link">
+          <span className="brand-mark"><BarChart3 size={21} aria-hidden="true" /></span>
+          FinanceTrack
+        </Link>
+        <nav aria-label="Main navigation" className="top-nav">
+          <NavLink to="/" end className="nav-link"><Home size={16} aria-hidden="true" /> Overview</NavLink>
+          <NavLink to="/transactions" className="nav-link"><Receipt size={16} aria-hidden="true" /> Transactions</NavLink>
+        </nav>
+        <div className="header-controls">
+          <select className="currency-select" value={currency} aria-label="Display currency" title="Display label only. Amounts stay the same."
+            onChange={(event) => setCurrency(event.target.value === 'CAD' ? 'CAD' : 'USD')}>
+            <option value="CAD">CAD</option>
+            <option value="USD">USD</option>
+          </select>
+          <Button variant="ghost" size="sm" className="size-9 !p-0" onClick={() => setIsDark(!isDark)} aria-label={isDark ? 'Use light theme' : 'Use dark theme'}>
+            {isDark ? <Sun size={18} /> : <Moon size={18} />}
           </Button>
         </div>
       </div>
