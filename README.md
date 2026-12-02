@@ -2,6 +2,12 @@
 
 FinanceTrack is a local-first personal finance dashboard built with React, TypeScript, Tailwind CSS, Recharts, and Zustand. Its banking-inspired design pairs a warm-white canvas and white cards with violet accents, pastel charts, and responsive horizontal navigation.
 
+## Live demo
+
+[FinanceTrack on GitHub Pages](https://tashfeenj27.github.io/FinanceTrack/) — deployment pending verification.
+
+In the repository’s **Settings → Pages**, select **GitHub Actions** as the publishing source. The workflow builds and deploys on pushes to `main` and can also be run from the **Actions** tab.
+
 ## Application Preview
 
 ### Dashboard
